@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
+    <!-- Allowlist only non-secret sleep timer prefs; ecobee_secrets.enc in filesDir is never backed up. -->
     <cloud-backup>
         <include domain="sharedpref" path="PausePlayPrefs.xml" />
     </cloud-backup>

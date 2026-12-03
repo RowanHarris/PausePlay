@@ -15,3 +15,8 @@
 *.jks
 *.keystore
 build_log.txt
+.env
+.env.*
+.homekit_pairing.json
+*pairing*.json
+ecobee_secrets.enc

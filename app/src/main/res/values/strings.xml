@@ -1,10 +1,14 @@
 <resources>
     <string name="app_name">PausePlay</string>
     <string name="service_label">PausePlay Media Monitor</string>
+    <string name="ecobee_service_label">PausePlay Ecobee Fan Bridge</string>
     <string name="notification_channel_name">Sleep Timer</string>
     <string name="notification_channel_description">Silent ongoing status notification showing sleep timer countdown and quick actions.</string>
     <string name="notification_title">Sleep timer active</string>
     <string name="notification_text">Media will pause when the countdown finishes</string>
     <string name="notification_action_extend">+10 min</string>
     <string name="notification_action_disable">Turn off</string>
+    <string name="ecobee_channel_name">Ecobee Fan Bridge</string>
+    <string name="ecobee_channel_description">Silent persistent foreground notification keeping the local ecobee HomeKit bridge reachable.</string>
+    <string name="ecobee_notification_title">Ecobee Fan Bridge</string>
 </resources>

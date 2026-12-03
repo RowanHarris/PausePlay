@@ -256,4 +256,117 @@ object PausePlayIcons {
             }
         }.build()
     }
+
+    val Fan: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Fan",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12f, 11f)
+                curveToRelative(-0.55f, 0f, -1f, 0.45f, -1f, 1f)
+                reflectiveCurveToRelative(0.45f, 1f, 1f, 1f)
+                reflectiveCurveToRelative(1f, -0.45f, 1f, -1f)
+                reflectiveCurveToRelative(-0.45f, -1f, -1f, -1f)
+                close()
+                moveTo(12.11f, 2f)
+                curveToRelative(-2.5f, 0f, -4.5f, 2.04f, -4.5f, 4.5f)
+                curveToRelative(0f, 1.54f, 0.78f, 2.9f, 1.97f, 3.71f)
+                curveToRelative(0.6f, -0.45f, 1.35f, -0.71f, 2.17f, -0.71f)
+                curveToRelative(0.28f, 0f, 0.56f, 0.04f, 0.82f, 0.1f)
+                curveToRelative(0.84f, -0.8f, 1.38f, -1.93f, 1.38f, -3.19f)
+                curveToRelative(0f, -2.42f, -1.31f, -4.41f, -1.84f, -4.41f)
+                close()
+                moveTo(22f, 12.11f)
+                curveToRelative(0f, -2.5f, -2.04f, -4.5f, -4.5f, -4.5f)
+                curveToRelative(-1.54f, 0f, -2.9f, 0.78f, -3.71f, 1.97f)
+                curveToRelative(0.45f, 0.6f, 0.71f, 1.35f, 0.71f, 2.17f)
+                curveToRelative(0f, 0.28f, -0.04f, 0.56f, -0.1f, 0.82f)
+                curveToRelative(0.8f, 0.84f, 1.93f, 1.38f, 3.19f, 1.38f)
+                curveToRelative(2.42f, 0f, 4.41f, -1.31f, 4.41f, -1.84f)
+                close()
+                moveTo(11.89f, 22f)
+                curveToRelative(2.5f, 0f, 4.5f, -2.04f, 4.5f, -4.5f)
+                curveToRelative(0f, -1.54f, -0.78f, -2.9f, -1.97f, -3.71f)
+                curveToRelative(-0.6f, 0.45f, -1.35f, 0.71f, -2.17f, 0.71f)
+                curveToRelative(-0.28f, 0f, -0.56f, -0.04f, -0.82f, -0.1f)
+                curveToRelative(-0.84f, 0.8f, -1.38f, 1.93f, -1.38f, 3.19f)
+                curveToRelative(0f, 2.42f, 1.31f, 4.41f, 1.84f, 4.41f)
+                close()
+                moveTo(2f, 11.89f)
+                curveToRelative(0f, 2.5f, 2.04f, 4.5f, 4.5f, 4.5f)
+                curveToRelative(1.54f, 0f, 2.9f, -0.78f, 3.71f, -1.97f)
+                curveToRelative(-0.45f, -0.6f, -0.71f, -1.35f, -0.71f, -2.17f)
+                curveToRelative(0f, -0.28f, 0.04f, -0.56f, 0.1f, -0.82f)
+                curveToRelative(-0.8f, -0.84f, -1.93f, -1.38f, -3.19f, -1.38f)
+                curveToRelative(-2.42f, 0f, -4.41f, 1.31f, -4.41f, 1.84f)
+                close()
+            }
+        }.build()
+    }
+
+    val Wifi: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Wifi",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(1f, 9f)
+                lineToRelative(2f, 2f)
+                curveToRelative(4.97f, -4.97f, 13.03f, -4.97f, 18f, 0f)
+                lineToRelative(2f, -2f)
+                curveTo(16.93f, 2.93f, 7.08f, 2.93f, 1f, 9f)
+                close()
+                moveTo(9f, 17f)
+                lineToRelative(3f, 3f)
+                lineToRelative(3f, -3f)
+                curveToRelative(-1.65f, -1.66f, -4.34f, -1.66f, -6f, 0f)
+                close()
+                moveTo(5f, 13f)
+                lineToRelative(2f, 2f)
+                curveToRelative(2.76f, -2.76f, 7.24f, -2.76f, 10f, 0f)
+                lineToRelative(2f, -2f)
+                curveTo(15.14f, 9.14f, 8.87f, 9.14f, 5f, 13f)
+                close()
+            }
+        }.build()
+    }
+
+    val Key: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Key",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12.65f, 10f)
+                curveTo(11.83f, 7.67f, 9.61f, 6f, 7f, 6f)
+                curveToRelative(-3.31f, 0f, -6f, 2.69f, -6f, 6f)
+                reflectiveCurveToRelative(2.69f, 6f, 6f, 6f)
+                curveToRelative(2.61f, 0f, 4.83f, -1.67f, 5.65f, -4f)
+                horizontalLineTo(17f)
+                verticalLineToRelative(4f)
+                horizontalLineToRelative(4f)
+                verticalLineToRelative(-4f)
+                horizontalLineToRelative(2f)
+                verticalLineToRelative(-4f)
+                horizontalLineTo(12.65f)
+                close()
+                moveTo(7f, 14f)
+                curveToRelative(-1.1f, 0f, -2f, -0.9f, -2f, -2f)
+                reflectiveCurveToRelative(0.9f, -2f, 2f, -2f)
+                reflectiveCurveToRelative(2f, 0.9f, 2f, 2f)
+                reflectiveCurveToRelative(-0.9f, 2f, -2f, 2f)
+                close()
+            }
+        }.build()
+    }
 }

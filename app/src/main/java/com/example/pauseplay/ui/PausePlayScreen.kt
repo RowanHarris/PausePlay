@@ -88,6 +88,7 @@ fun PausePlayScreen(
     onToggleAutoDisarmDaytime: (Boolean) -> Unit,
     onOpenListenerSettings: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
     previewNowElapsedMs: Long? = null,
 ) {
     var nowElapsedMs by remember(previewNowElapsedMs) {
@@ -128,6 +129,7 @@ fun PausePlayScreen(
                 ),
             )
         },
+        bottomBar = bottomBar,
         containerColor = MaterialTheme.colorScheme.background,
     ) { innerPadding ->
         Column(
