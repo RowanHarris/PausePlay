@@ -16,6 +16,7 @@ A lightweight, modern Android app built with Jetpack Compose and Material 3 feat
 
 - **Local HAP-IP Client:** Implements HomeKit Accessory Protocol `Pair-Verify` (M1–M4: X25519, Ed25519, HKDF-SHA512, ChaCha20-Poly1305) and encrypted HAP session framing (1024-byte chunks with 2-byte LE length AAD) over Wi-Fi, with automatic `_hap._tcp.` mDNS (`NsdManager`) fallback if the thermostat's LAN IP/port changes.
 - **Cloudflare Worker WebSocket Client:** Outbound `wss://` bridge with Bearer auth, 25s plain-text `"ping"` keepalive (WebSocket Hibernation compatible) + pong watchdog, command deduplication, `ack` responses, exponential backoff (`2s → 30s`), and `/v1/health` verification.
+- **Daily Scheduled Fan Run:** Independent configurable daily Fan ON / Fan OFF schedule (default `5:35 AM` → `6:00 AM`) fired directly over local LAN HAP-IP via `AlarmManager` (with reboot & timezone rescheduling), working even if the Cloudflare Watch Bridge is off.
 - **Flexible Schedule & Reliability:** Runs in a `connectedDevice` Foreground Service with Wi-Fi `NetworkCallback`, `BOOT_COMPLETED` auto-start, configurable Start/Stop active window (default `04:00–06:30`; set equal for 24/7), and one-tap Battery Optimization (**Unrestricted**) helper.
 - **On-Device Encrypted Credentials:** Import your HomeKit pairing JSON and Worker Bearer token at runtime inside the app—stored exclusively on-device in private storage encrypted with an `AndroidKeyStore` AES-256-GCM key and excluded from Android backups. Zero credentials, IPs, or personal identifiers are stored in this repository.
 

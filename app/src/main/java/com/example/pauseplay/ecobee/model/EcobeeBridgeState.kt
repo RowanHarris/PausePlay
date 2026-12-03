@@ -138,6 +138,9 @@ data class EcobeeBridgeUiState(
     val pairingSummary: HomeKitPairingSummary? = null,
     val windowStartMinute: Int = DEFAULT_WINDOW_START_MINUTE, // 04:00
     val windowEndMinute: Int = DEFAULT_WINDOW_END_MINUTE,     // 06:30
+    val isScheduledFanEnabled: Boolean = false,
+    val scheduledFanStartMinute: Int = DEFAULT_SCHEDULED_FAN_START_MINUTE, // 05:35
+    val scheduledFanEndMinute: Int = DEFAULT_SCHEDULED_FAN_END_MINUTE,     // 06:00
     val autoStartOnBoot: Boolean = true,
     val clearHoldOnFanOff: Boolean = true,
     val isWifiConnected: Boolean = false,
@@ -155,8 +158,10 @@ data class EcobeeBridgeUiState(
     companion object {
         const val DEFAULT_WORKER_URL = ""
         const val DEFAULT_BRIDGE_ID = "android-bridge"
-        const val DEFAULT_WINDOW_START_MINUTE = 4 * 60      // 04:00
-        const val DEFAULT_WINDOW_END_MINUTE = 6 * 60 + 30   // 06:30
+        const val DEFAULT_WINDOW_START_MINUTE = 4 * 60            // 04:00
+        const val DEFAULT_WINDOW_END_MINUTE = 6 * 60 + 30         // 06:30
+        const val DEFAULT_SCHEDULED_FAN_START_MINUTE = 5 * 60 + 35 // 05:35
+        const val DEFAULT_SCHEDULED_FAN_END_MINUTE = 6 * 60        // 06:00
     }
 }
 
@@ -204,6 +209,28 @@ object EcobeeScheduleLogic {
             nextOccurrence(now, endTime, zone),
         )
         return candidates.minOf { it.toInstant().toEpochMilli() }
+    }
+
+    /**
+     * Returns the next epoch millis when [targetMinuteOfDay] occurs at least [minLeadSeconds]
+     * in the future relative to [now]. Using a safety lead (e.g. 60s) when rescheduling after
+     * an alarm fires prevents accidental same-day double triggers.
+     */
+    fun nextTriggerEpochMillis(
+        now: ZonedDateTime,
+        targetMinuteOfDay: Int,
+        minLeadSeconds: Long = 1L,
+    ): Long {
+        val m = targetMinuteOfDay.floorMod(MINUTES_PER_DAY)
+        val targetTime = LocalTime.of(m / 60, m % 60)
+        val earliest = now.plusSeconds(minLeadSeconds.coerceAtLeast(0L))
+        val candidateToday = ZonedDateTime.of(earliest.toLocalDate(), targetTime, now.zone)
+        val chosen = if (!candidateToday.isBefore(earliest)) {
+            candidateToday
+        } else {
+            ZonedDateTime.of(earliest.toLocalDate().plusDays(1), targetTime, now.zone)
+        }
+        return chosen.toInstant().toEpochMilli()
     }
 
     fun formatMinuteOfDay(minuteOfDay: Int): String {

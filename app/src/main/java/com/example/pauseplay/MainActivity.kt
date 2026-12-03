@@ -2,6 +2,7 @@ package com.example.pauseplay
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -35,6 +36,7 @@ import com.example.pauseplay.ecobee.hap.HapIpClient
 import com.example.pauseplay.ecobee.model.BridgeProtocol
 import com.example.pauseplay.ecobee.model.LastBridgeCommand
 import com.example.pauseplay.ecobee.service.EcobeeBridgeService
+import com.example.pauseplay.ecobee.service.EcobeeFanScheduler
 import com.example.pauseplay.ecobee.ui.EcobeeBridgeScreen
 import com.example.pauseplay.ecobee.ws.CloudflareBridgeClient
 import com.example.pauseplay.model.SleepTimerPolicy
@@ -59,6 +61,7 @@ class MainActivity : ComponentActivity() {
     )
 
     private var isBatteryUnrestricted by mutableStateOf(false)
+    private var canScheduleExactAlarms by mutableStateOf(true)
     private var ecobeeFeedbackMessage by mutableStateOf<String?>(null)
     private var hasRequestedNotificationPermission = false
 
@@ -129,6 +132,7 @@ class MainActivity : ComponentActivity() {
                         EcobeeBridgeScreen(
                             uiState = ecobeeState,
                             isBatteryUnrestricted = isBatteryUnrestricted,
+                            canScheduleExactAlarms = canScheduleExactAlarms,
                             feedbackMessage = ecobeeFeedbackMessage,
                             onClearFeedbackMessage = { ecobeeFeedbackMessage = null },
                             onToggleBridge = { enabled ->
@@ -141,6 +145,23 @@ class MainActivity : ComponentActivity() {
                             },
                             onDirectFanOn = { triggerDirectFanAction(BridgeProtocol.ACTION_FAN_ON) },
                             onDirectFanOff = { triggerDirectFanAction(BridgeProtocol.ACTION_FAN_OFF) },
+                            onToggleScheduledFan = { enabled ->
+                                EcobeeBridgeRepository.setScheduledFanEnabled(enabled)
+                                EcobeeFanScheduler.syncAlarms(this)
+                                ecobeeFeedbackMessage = if (enabled) {
+                                    "Scheduled daily fan run enabled"
+                                } else {
+                                    "Scheduled daily fan run disabled"
+                                }
+                            },
+                            onSetScheduledFanWindow = { start, end ->
+                                EcobeeBridgeRepository.setScheduledFanWindow(start, end)
+                                EcobeeFanScheduler.syncAlarms(this)
+                                ecobeeFeedbackMessage = "Updated scheduled fan times"
+                            },
+                            onRequestExactAlarmPermission = {
+                                openExactAlarmSettings()
+                            },
                             onSetActiveWindow = { start, end ->
                                 EcobeeBridgeRepository.setActiveWindow(start, end)
                                 ecobeeFeedbackMessage = "Updated bridge schedule"
@@ -173,6 +194,7 @@ class MainActivity : ComponentActivity() {
                             onRediscoverMdns = { runManualMdnsDiscovery() },
                             onClearCredentials = {
                                 EcobeeBridgeRepository.clearCredentials()
+                                EcobeeFanScheduler.syncAlarms(this)
                                 ecobeeFeedbackMessage = "Cleared stored credentials"
                             },
                             bottomBar = bottomNav,
@@ -232,6 +254,7 @@ class MainActivity : ComponentActivity() {
         if (EcobeeBridgeRepository.state.value.isBridgeEnabled) {
             runCatching { EcobeeBridgeService.start(this) }
         }
+        EcobeeFanScheduler.syncAlarms(this)
     }
 
     override fun onDestroy() {
@@ -315,6 +338,7 @@ class MainActivity : ComponentActivity() {
             onSuccess = { summary ->
                 ecobeeFeedbackMessage =
                     "Imported ${summary.alias} (${summary.accessoryIp}:${summary.accessoryPort})"
+                EcobeeFanScheduler.syncAlarms(this)
                 if (EcobeeBridgeRepository.state.value.isBridgeEnabled) {
                     EcobeeBridgeService.reconnect(this)
                 }
@@ -364,6 +388,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun openExactAlarmSettings() {
+        val intent = Intent(
+            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+            "package:$packageName".toUri(),
+        )
+        runCatching { startActivity(intent) }
+    }
+
     private fun refreshPermissions() {
         val listenerEnabled = NotificationManagerCompat
             .getEnabledListenerPackages(this)
@@ -385,6 +417,9 @@ class MainActivity : ComponentActivity() {
 
         val powerManager = getSystemService(PowerManager::class.java)
         isBatteryUnrestricted = powerManager?.isIgnoringBatteryOptimizations(packageName) == true
+
+        val alarmManager = getSystemService(AlarmManager::class.java)
+        canScheduleExactAlarms = alarmManager?.canScheduleExactAlarms() == true
     }
 
     private fun syncBedtimeFallbackIfServiceDisconnected() {

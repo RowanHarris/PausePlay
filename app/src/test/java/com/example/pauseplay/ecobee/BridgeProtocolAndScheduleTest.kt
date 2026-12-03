@@ -118,6 +118,25 @@ class BridgeProtocolAndScheduleTest {
         assertEquals("12:00 AM", EcobeeScheduleLogic.formatDisplayTime(0, is24Hour = false))
         assertEquals("12:30 PM", EcobeeScheduleLogic.formatDisplayTime(12 * 60 + 30, is24Hour = false))
         assertEquals("11:45 PM", EcobeeScheduleLogic.formatDisplayTime(23 * 60 + 45, is24Hour = false))
+
+        // Daily scheduled fan triggers (default 5:35 AM -> 6:00 AM)
+        val fanOn = 5 * 60 + 35
+        val fanOff = 6 * 60
+        val beforeOn = ZonedDateTime.of(2026, 12, 3, 5, 30, 0, 0, zone)
+        assertEquals(
+            ZonedDateTime.of(2026, 12, 3, 5, 35, 0, 0, zone).toInstant().toEpochMilli(),
+            EcobeeScheduleLogic.nextTriggerEpochMillis(beforeOn, fanOn),
+        )
+        // Rescheduling right as 5:35 AM fires with 60s safety lead must roll to tomorrow 5:35 AM
+        val rightBeforeOn = ZonedDateTime.of(2026, 12, 3, 5, 34, 59, 0, zone)
+        assertEquals(
+            ZonedDateTime.of(2026, 12, 4, 5, 35, 0, 0, zone).toInstant().toEpochMilli(),
+            EcobeeScheduleLogic.nextTriggerEpochMillis(rightBeforeOn, fanOn, minLeadSeconds = 60L),
+        )
+        assertEquals(
+            ZonedDateTime.of(2026, 12, 3, 6, 0, 0, 0, zone).toInstant().toEpochMilli(),
+            EcobeeScheduleLogic.nextTriggerEpochMillis(rightBeforeOn, fanOff, minLeadSeconds = 1L),
+        )
     }
 
     @Test

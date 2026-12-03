@@ -66,11 +66,15 @@ import java.time.format.DateTimeFormatter
 fun EcobeeBridgeScreen(
     uiState: EcobeeBridgeUiState,
     isBatteryUnrestricted: Boolean,
+    canScheduleExactAlarms: Boolean,
     feedbackMessage: String?,
     onClearFeedbackMessage: () -> Unit,
     onToggleBridge: (Boolean) -> Unit,
     onDirectFanOn: () -> Unit,
     onDirectFanOff: () -> Unit,
+    onToggleScheduledFan: (Boolean) -> Unit,
+    onSetScheduledFanWindow: (startMinute: Int, endMinute: Int) -> Unit,
+    onRequestExactAlarmPermission: () -> Unit,
     onSetActiveWindow: (startMinute: Int, endMinute: Int) -> Unit,
     onToggleAutoStartOnBoot: (Boolean) -> Unit,
     onToggleClearHoldOnOff: (Boolean) -> Unit,
@@ -131,6 +135,14 @@ fun EcobeeBridgeScreen(
                 onToggleBridge = onToggleBridge,
                 onDirectFanOn = onDirectFanOn,
                 onDirectFanOff = onDirectFanOff,
+            )
+
+            ScheduledFanCard(
+                uiState = uiState,
+                canScheduleExactAlarms = canScheduleExactAlarms,
+                onToggleScheduledFan = onToggleScheduledFan,
+                onSetScheduledFanWindow = onSetScheduledFanWindow,
+                onRequestExactAlarmPermission = onRequestExactAlarmPermission,
             )
 
             ScheduleAndReliabilityCard(
@@ -424,6 +436,151 @@ private fun LastCommandBanner(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun ScheduledFanCard(
+    uiState: EcobeeBridgeUiState,
+    canScheduleExactAlarms: Boolean,
+    onToggleScheduledFan: (Boolean) -> Unit,
+    onSetScheduledFanWindow: (startMinute: Int, endMinute: Int) -> Unit,
+    onRequestExactAlarmPermission: () -> Unit,
+) {
+    val context = LocalContext.current
+    val is24Hour = remember(context) { DateFormat.is24HourFormat(context) }
+    var editingOnTime by remember { mutableStateOf(false) }
+    var editingOffTime by remember { mutableStateOf(false) }
+
+    val onLabel = EcobeeScheduleLogic.formatDisplayTime(uiState.scheduledFanStartMinute, is24Hour)
+    val offLabel = EcobeeScheduleLogic.formatDisplayTime(uiState.scheduledFanEndMinute, is24Hour)
+    val timesMatch = uiState.scheduledFanStartMinute == uiState.scheduledFanEndMinute
+
+    Card(
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "Scheduled Fan Run",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = if (uiState.isScheduledFanEnabled && uiState.hasPairing && !timesMatch) {
+                            "Daily fan-only run: $onLabel – $offLabel"
+                        } else {
+                            "Automatically turn fan on & off daily over local Wi-Fi"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Switch(
+                    checked = uiState.isScheduledFanEnabled,
+                    onCheckedChange = onToggleScheduledFan,
+                    enabled = uiState.hasPairing,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TimeSelectionButton(
+                    label = "Fan ON Time",
+                    timeText = onLabel,
+                    onClick = { editingOnTime = true },
+                    modifier = Modifier.weight(1f),
+                )
+                TimeSelectionButton(
+                    label = "Fan OFF Time",
+                    timeText = offLabel,
+                    onClick = { editingOffTime = true },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            when {
+                !uiState.hasPairing -> {
+                    Text(
+                        text = "Import HomeKit pairing JSON below to enable daily scheduled fan runs.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                timesMatch -> {
+                    Text(
+                        text = "Select different Fan ON and Fan OFF times so the schedule can run.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                uiState.isScheduledFanEnabled && !canScheduleExactAlarms -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "Allow exact alarms so $onLabel & $offLabel fire on the minute during Doze.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                        )
+                        FilledTonalButton(onClick = onRequestExactAlarmPermission) {
+                            Text("Allow")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (editingOnTime) {
+        TimePickerDialog(
+            title = "Select Fan ON Time",
+            initialMinuteOfDay = uiState.scheduledFanStartMinute,
+            is24Hour = is24Hour,
+            onDismiss = { editingOnTime = false },
+            onConfirm = { newOn ->
+                editingOnTime = false
+                onSetScheduledFanWindow(newOn, uiState.scheduledFanEndMinute)
+            },
+        )
+    }
+
+    if (editingOffTime) {
+        TimePickerDialog(
+            title = "Select Fan OFF Time",
+            initialMinuteOfDay = uiState.scheduledFanEndMinute,
+            is24Hour = is24Hour,
+            onDismiss = { editingOffTime = false },
+            onConfirm = { newOff ->
+                editingOffTime = false
+                onSetScheduledFanWindow(uiState.scheduledFanStartMinute, newOff)
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun ScheduleAndReliabilityCard(
     uiState: EcobeeBridgeUiState,
     isBatteryUnrestricted: Boolean,
@@ -452,7 +609,7 @@ private fun ScheduleAndReliabilityCard(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = "Schedule & Reliability",
+                text = "Watch Bridge Schedule",
                 style = MaterialTheme.typography.titleLarge,
             )
 
@@ -966,11 +1123,15 @@ private fun PreviewEcobeeConnected() {
                 ),
             ),
             isBatteryUnrestricted = true,
+            canScheduleExactAlarms = true,
             feedbackMessage = null,
             onClearFeedbackMessage = {},
             onToggleBridge = {},
             onDirectFanOn = {},
             onDirectFanOff = {},
+            onToggleScheduledFan = {},
+            onSetScheduledFanWindow = { _, _ -> },
+            onRequestExactAlarmPermission = {},
             onSetActiveWindow = { _, _ -> },
             onToggleAutoStartOnBoot = {},
             onToggleClearHoldOnOff = {},

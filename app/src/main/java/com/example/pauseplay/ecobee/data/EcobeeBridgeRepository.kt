@@ -26,6 +26,9 @@ object EcobeeBridgeRepository {
     private const val KEY_BRIDGE_ID = "ecobee_bridge_id"
     private const val KEY_WINDOW_START = "ecobee_window_start_min"
     private const val KEY_WINDOW_END = "ecobee_window_end_min"
+    private const val KEY_SCHEDULED_FAN_ENABLED = "ecobee_scheduled_fan_enabled"
+    private const val KEY_SCHEDULED_FAN_START = "ecobee_scheduled_fan_start_min"
+    private const val KEY_SCHEDULED_FAN_END = "ecobee_scheduled_fan_end_min"
     private const val KEY_AUTO_START_BOOT = "ecobee_auto_start_boot"
     private const val KEY_CLEAR_HOLD_ON_OFF = "ecobee_clear_hold_on_off"
 
@@ -57,6 +60,15 @@ object EcobeeBridgeRepository {
             ?: EcobeeBridgeUiState.DEFAULT_BRIDGE_ID
         val windowStart = prefs.getInt(KEY_WINDOW_START, EcobeeBridgeUiState.DEFAULT_WINDOW_START_MINUTE)
         val windowEnd = prefs.getInt(KEY_WINDOW_END, EcobeeBridgeUiState.DEFAULT_WINDOW_END_MINUTE)
+        val scheduledFanEnabled = prefs.getBoolean(KEY_SCHEDULED_FAN_ENABLED, false)
+        val scheduledFanStart = prefs.getInt(
+            KEY_SCHEDULED_FAN_START,
+            EcobeeBridgeUiState.DEFAULT_SCHEDULED_FAN_START_MINUTE,
+        )
+        val scheduledFanEnd = prefs.getInt(
+            KEY_SCHEDULED_FAN_END,
+            EcobeeBridgeUiState.DEFAULT_SCHEDULED_FAN_END_MINUTE,
+        )
         val autoStartBoot = prefs.getBoolean(KEY_AUTO_START_BOOT, true)
         val clearHoldOnOff = prefs.getBoolean(KEY_CLEAR_HOLD_ON_OFF, true)
 
@@ -70,6 +82,9 @@ object EcobeeBridgeRepository {
             pairingSummary = secretsCache.pairing?.toSummary(),
             windowStartMinute = windowStart,
             windowEndMinute = windowEnd,
+            isScheduledFanEnabled = scheduledFanEnabled,
+            scheduledFanStartMinute = scheduledFanStart,
+            scheduledFanEndMinute = scheduledFanEnd,
             autoStartOnBoot = autoStartBoot,
             clearHoldOnFanOff = clearHoldOnOff,
         )
@@ -167,6 +182,24 @@ object EcobeeBridgeRepository {
             it.copy(
                 windowStartMinute = startMinute,
                 windowEndMinute = endMinute,
+            )
+        }
+    }
+
+    fun setScheduledFanEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_SCHEDULED_FAN_ENABLED, enabled) }
+        _state.update { it.copy(isScheduledFanEnabled = enabled) }
+    }
+
+    fun setScheduledFanWindow(startMinute: Int, endMinute: Int) {
+        prefs.edit {
+            putInt(KEY_SCHEDULED_FAN_START, startMinute)
+            putInt(KEY_SCHEDULED_FAN_END, endMinute)
+        }
+        _state.update {
+            it.copy(
+                scheduledFanStartMinute = startMinute,
+                scheduledFanEndMinute = endMinute,
             )
         }
     }

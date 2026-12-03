@@ -7,19 +7,32 @@ import android.util.Log
 import com.example.pauseplay.ecobee.data.EcobeeBridgeRepository
 
 /**
- * Restarts the Ecobee HomeKit <-> Cloudflare bridge foreground service after device reboot
- * or app upgrade when enabled by the user.
+ * Restarts the Ecobee HomeKit <-> Cloudflare bridge foreground service and re-registers daily
+ * scheduled fan alarms after reboot, app upgrade, or clock/timezone adjustments.
  */
 class EcobeeBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
-        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) {
+        if (
+            action != Intent.ACTION_BOOT_COMPLETED &&
+            action != Intent.ACTION_MY_PACKAGE_REPLACED &&
+            action != Intent.ACTION_TIME_CHANGED &&
+            action != Intent.ACTION_TIMEZONE_CHANGED
+        ) {
             return
         }
 
         EcobeeBridgeRepository.init(context)
         val state = EcobeeBridgeRepository.state.value
-        if (state.isBridgeEnabled && state.autoStartOnBoot) {
+
+        // Always keep daily scheduled Fan ON/OFF alarms aligned with the clock & reboot state.
+        EcobeeFanScheduler.syncAlarms(context)
+
+        if (
+            (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) &&
+            state.isBridgeEnabled &&
+            state.autoStartOnBoot
+        ) {
             Log.d(TAG, "Auto-starting EcobeeBridgeService on $action")
             runCatching {
                 EcobeeBridgeService.start(context)
