@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">PausePlay</string>
+    <string name="service_label">PausePlay Media Monitor</string>
+    <string name="notification_channel_name">Sleep Timer</string>
+    <string name="notification_channel_description">Silent ongoing status notification showing sleep timer countdown and quick actions.</string>
+    <string name="notification_title">Sleep timer active</string>
+    <string name="notification_text">Media will pause when the countdown finishes</string>
+    <string name="notification_action_extend">+10 min</string>
+    <string name="notification_action_disable">Turn off</string>
+</resources>
