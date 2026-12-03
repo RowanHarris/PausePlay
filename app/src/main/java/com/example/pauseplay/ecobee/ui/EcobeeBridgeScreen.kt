@@ -1,6 +1,7 @@
 package com.example.pauseplay.ecobee.ui
 
 import android.content.res.Configuration
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +22,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,8 +34,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,11 +46,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.pauseplay.ecobee.model.BridgeConnectionStatus
-import com.example.pauseplay.ecobee.model.BridgeScheduleMode
 import com.example.pauseplay.ecobee.model.EcobeeBridgeUiState
 import com.example.pauseplay.ecobee.model.EcobeeScheduleLogic
 import com.example.pauseplay.ecobee.model.HomeKitPairingSummary
@@ -69,7 +71,6 @@ fun EcobeeBridgeScreen(
     onToggleBridge: (Boolean) -> Unit,
     onDirectFanOn: () -> Unit,
     onDirectFanOff: () -> Unit,
-    onSetScheduleMode: (BridgeScheduleMode) -> Unit,
     onSetActiveWindow: (startMinute: Int, endMinute: Int) -> Unit,
     onToggleAutoStartOnBoot: (Boolean) -> Unit,
     onToggleClearHoldOnOff: (Boolean) -> Unit,
@@ -135,7 +136,6 @@ fun EcobeeBridgeScreen(
             ScheduleAndReliabilityCard(
                 uiState = uiState,
                 isBatteryUnrestricted = isBatteryUnrestricted,
-                onSetScheduleMode = onSetScheduleMode,
                 onSetActiveWindow = onSetActiveWindow,
                 onToggleAutoStartOnBoot = onToggleAutoStartOnBoot,
                 onToggleClearHoldOnOff = onToggleClearHoldOnOff,
@@ -422,23 +422,23 @@ private fun LastCommandBanner(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScheduleAndReliabilityCard(
     uiState: EcobeeBridgeUiState,
     isBatteryUnrestricted: Boolean,
-    onSetScheduleMode: (BridgeScheduleMode) -> Unit,
     onSetActiveWindow: (startMinute: Int, endMinute: Int) -> Unit,
     onToggleAutoStartOnBoot: (Boolean) -> Unit,
     onToggleClearHoldOnOff: (Boolean) -> Unit,
     onRequestBatteryUnrestricted: () -> Unit,
 ) {
-    var startText by remember(uiState.windowStartMinute) {
-        mutableStateOf(EcobeeScheduleLogic.formatMinuteOfDay(uiState.windowStartMinute))
-    }
-    var endText by remember(uiState.windowEndMinute) {
-        mutableStateOf(EcobeeScheduleLogic.formatMinuteOfDay(uiState.windowEndMinute))
-    }
-    var windowError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val is24Hour = remember(context) { DateFormat.is24HourFormat(context) }
+    var editingStart by remember { mutableStateOf(false) }
+    var editingEnd by remember { mutableStateOf(false) }
+
+    val startLabel = EcobeeScheduleLogic.formatDisplayTime(uiState.windowStartMinute, is24Hour)
+    val endLabel = EcobeeScheduleLogic.formatDisplayTime(uiState.windowEndMinute, is24Hour)
 
     Card(
         shape = RoundedCornerShape(28.dp),
@@ -458,76 +458,31 @@ private fun ScheduleAndReliabilityCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                FilterChip(
-                    selected = uiState.scheduleMode == BridgeScheduleMode.ALWAYS_ON,
-                    onClick = { onSetScheduleMode(BridgeScheduleMode.ALWAYS_ON) },
-                    label = { Text("24/7 on Wi-Fi") },
+                TimeSelectionButton(
+                    label = "Start Time",
+                    timeText = startLabel,
+                    onClick = { editingStart = true },
+                    modifier = Modifier.weight(1f),
                 )
-                FilterChip(
-                    selected = uiState.scheduleMode == BridgeScheduleMode.ACTIVE_WINDOW,
-                    onClick = { onSetScheduleMode(BridgeScheduleMode.ACTIVE_WINDOW) },
-                    label = { Text("Overnight Window") },
+                TimeSelectionButton(
+                    label = "Stop Time",
+                    timeText = endLabel,
+                    onClick = { editingEnd = true },
+                    modifier = Modifier.weight(1f),
                 )
             }
 
-            if (uiState.scheduleMode == BridgeScheduleMode.ACTIVE_WINDOW) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedTextField(
-                        value = startText,
-                        onValueChange = {
-                            startText = it
-                            windowError = null
-                        },
-                        label = { Text("Start (HH:MM)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = endText,
-                        onValueChange = {
-                            endText = it
-                            windowError = null
-                        },
-                        label = { Text("End (HH:MM)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    FilledTonalButton(
-                        onClick = {
-                            val s = EcobeeScheduleLogic.parseTimeOrNull(startText)
-                            val e = EcobeeScheduleLogic.parseTimeOrNull(endText)
-                            if (s == null || e == null) {
-                                windowError = "Use 24h HH:MM format (e.g. 04:00 and 06:30)"
-                            } else {
-                                windowError = null
-                                onSetActiveWindow(s, e)
-                            }
-                        },
-                        modifier = Modifier.height(52.dp),
-                    ) {
-                        Text("Apply")
-                    }
-                }
-                if (windowError != null) {
-                    Text(
-                        text = windowError!!,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+            Text(
+                text = if (uiState.windowStartMinute == uiState.windowEndMinute) {
+                    "Start and Stop match — Watch Bridge stays connected 24/7 on Wi-Fi."
                 } else {
-                    Text(
-                        text = "WebSocket stays closed outside ${EcobeeScheduleLogic.formatMinuteOfDay(uiState.windowStartMinute)}–${EcobeeScheduleLogic.formatMinuteOfDay(uiState.windowEndMinute)}.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+                    "Watch Bridge connects automatically from $startLabel to $endLabel on Wi-Fi and stays in Standby outside those hours."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
@@ -595,6 +550,95 @@ private fun ScheduleAndReliabilityCard(
             }
         }
     }
+
+    if (editingStart) {
+        TimePickerDialog(
+            title = "Select Start Time",
+            initialMinuteOfDay = uiState.windowStartMinute,
+            is24Hour = is24Hour,
+            onDismiss = { editingStart = false },
+            onConfirm = { newStart ->
+                editingStart = false
+                onSetActiveWindow(newStart, uiState.windowEndMinute)
+            },
+        )
+    }
+
+    if (editingEnd) {
+        TimePickerDialog(
+            title = "Select Stop Time",
+            initialMinuteOfDay = uiState.windowEndMinute,
+            is24Hour = is24Hour,
+            onDismiss = { editingEnd = false },
+            onConfirm = { newEnd ->
+                editingEnd = false
+                onSetActiveWindow(uiState.windowStartMinute, newEnd)
+            },
+        )
+    }
+}
+
+@Composable
+private fun TimeSelectionButton(
+    label: String,
+    timeText: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shape = RoundedCornerShape(18.dp),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = timeText,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimePickerDialog(
+    title: String,
+    initialMinuteOfDay: Int,
+    is24Hour: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    val state = rememberTimePickerState(
+        initialHour = (initialMinuteOfDay / 60).coerceIn(0, 23),
+        initialMinute = (initialMinuteOfDay % 60).coerceIn(0, 59),
+        is24Hour = is24Hour,
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { TimePicker(state = state) },
+        confirmButton = {
+            Button(onClick = { onConfirm(state.hour * 60 + state.minute) }) {
+                Text("OK")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
 }
 
 @Composable
@@ -927,7 +971,6 @@ private fun PreviewEcobeeConnected() {
             onToggleBridge = {},
             onDirectFanOn = {},
             onDirectFanOff = {},
-            onSetScheduleMode = {},
             onSetActiveWindow = { _, _ -> },
             onToggleAutoStartOnBoot = {},
             onToggleClearHoldOnOff = {},

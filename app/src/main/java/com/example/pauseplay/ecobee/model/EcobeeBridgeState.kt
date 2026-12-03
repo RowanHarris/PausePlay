@@ -104,11 +104,6 @@ object HomeKitPairingParser {
             ?: throw IllegalArgumentException("Missing required field '$key' in pairing JSON")
 }
 
-enum class BridgeScheduleMode {
-    ALWAYS_ON,
-    ACTIVE_WINDOW,
-}
-
 enum class BridgeConnectionStatus {
     STOPPED,
     CONFIG_INCOMPLETE,
@@ -141,7 +136,6 @@ data class EcobeeBridgeUiState(
     val bridgeId: String = DEFAULT_BRIDGE_ID,
     val hasToken: Boolean = false,
     val pairingSummary: HomeKitPairingSummary? = null,
-    val scheduleMode: BridgeScheduleMode = BridgeScheduleMode.ALWAYS_ON,
     val windowStartMinute: Int = DEFAULT_WINDOW_START_MINUTE, // 04:00
     val windowEndMinute: Int = DEFAULT_WINDOW_END_MINUTE,     // 06:30
     val autoStartOnBoot: Boolean = true,
@@ -215,6 +209,22 @@ object EcobeeScheduleLogic {
     fun formatMinuteOfDay(minuteOfDay: Int): String {
         val m = minuteOfDay.floorMod(MINUTES_PER_DAY)
         return "%02d:%02d".format(m / 60, m % 60)
+    }
+
+    fun formatDisplayTime(minuteOfDay: Int, is24Hour: Boolean): String {
+        val m = minuteOfDay.floorMod(MINUTES_PER_DAY)
+        val hour24 = m / 60
+        val minute = m % 60
+        if (is24Hour) {
+            return "%02d:%02d".format(hour24, minute)
+        }
+        val amPm = if (hour24 < 12) "AM" else "PM"
+        val hour12 = when {
+            hour24 == 0 -> 12
+            hour24 > 12 -> hour24 - 12
+            else -> hour24
+        }
+        return "%d:%02d %s".format(hour12, minute, amPm)
     }
 
     fun parseTimeOrNull(text: String): Int? {

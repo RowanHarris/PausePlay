@@ -17,6 +17,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.IBinder
 import android.os.PowerManager
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -25,7 +26,6 @@ import com.example.pauseplay.R
 import com.example.pauseplay.ecobee.data.EcobeeBridgeRepository
 import com.example.pauseplay.ecobee.hap.HapIpClient
 import com.example.pauseplay.ecobee.model.BridgeConnectionStatus
-import com.example.pauseplay.ecobee.model.BridgeScheduleMode
 import com.example.pauseplay.ecobee.model.EcobeeScheduleLogic
 import com.example.pauseplay.ecobee.model.IncomingBridgeMessage
 import com.example.pauseplay.ecobee.model.LastBridgeCommand
@@ -123,7 +123,6 @@ class EcobeeBridgeService : Service() {
                         bridgeId = state.bridgeId,
                         hasToken = state.hasToken,
                         hasPairing = state.hasPairing,
-                        scheduleMode = state.scheduleMode,
                         windowStart = state.windowStartMinute,
                         windowEnd = state.windowEndMinute,
                         configVersion = state.configVersion,
@@ -199,7 +198,7 @@ class EcobeeBridgeService : Service() {
             return
         }
 
-        if (state.scheduleMode == BridgeScheduleMode.ACTIVE_WINDOW) {
+        if (state.windowStartMinute != state.windowEndMinute) {
             val now = ZonedDateTime.now()
             val minuteOfDay = now.hour * 60 + now.minute
             val inWindow = EcobeeScheduleLogic.isWithinWindow(
@@ -209,7 +208,10 @@ class EcobeeBridgeService : Service() {
             )
             scheduleNextWindowAlarm(now, state.windowStartMinute, state.windowEndMinute)
             if (!inWindow) {
-                val startStr = EcobeeScheduleLogic.formatMinuteOfDay(state.windowStartMinute)
+                val startStr = EcobeeScheduleLogic.formatDisplayTime(
+                    state.windowStartMinute,
+                    DateFormat.is24HourFormat(this),
+                )
                 bridgeClient.disconnect(
                     BridgeConnectionStatus.STANDBY_OUTSIDE_WINDOW,
                     "Standby — connects at $startStr",
@@ -402,7 +404,6 @@ class EcobeeBridgeService : Service() {
         val bridgeId: String,
         val hasToken: Boolean,
         val hasPairing: Boolean,
-        val scheduleMode: BridgeScheduleMode,
         val windowStart: Int,
         val windowEnd: Int,
         val configVersion: Long,

@@ -6,7 +6,6 @@ import androidx.core.content.edit
 import com.example.pauseplay.ecobee.crypto.EcobeeSecrets
 import com.example.pauseplay.ecobee.crypto.SecureCredentialStore
 import com.example.pauseplay.ecobee.model.BridgeConnectionStatus
-import com.example.pauseplay.ecobee.model.BridgeScheduleMode
 import com.example.pauseplay.ecobee.model.EcobeeBridgeUiState
 import com.example.pauseplay.ecobee.model.HomeKitPairingParser
 import com.example.pauseplay.ecobee.model.HomeKitPairingRecord
@@ -25,7 +24,6 @@ object EcobeeBridgeRepository {
     private const val KEY_BRIDGE_ENABLED = "ecobee_bridge_enabled"
     private const val KEY_WORKER_URL = "ecobee_worker_url"
     private const val KEY_BRIDGE_ID = "ecobee_bridge_id"
-    private const val KEY_SCHEDULE_MODE = "ecobee_schedule_mode"
     private const val KEY_WINDOW_START = "ecobee_window_start_min"
     private const val KEY_WINDOW_END = "ecobee_window_end_min"
     private const val KEY_AUTO_START_BOOT = "ecobee_auto_start_boot"
@@ -57,9 +55,6 @@ object EcobeeBridgeRepository {
         val bridgeId = prefs.getString(KEY_BRIDGE_ID, EcobeeBridgeUiState.DEFAULT_BRIDGE_ID)
             ?.ifBlank { EcobeeBridgeUiState.DEFAULT_BRIDGE_ID }
             ?: EcobeeBridgeUiState.DEFAULT_BRIDGE_ID
-        val scheduleName = prefs.getString(KEY_SCHEDULE_MODE, BridgeScheduleMode.ALWAYS_ON.name)
-        val scheduleMode = BridgeScheduleMode.entries.firstOrNull { it.name == scheduleName }
-            ?: BridgeScheduleMode.ALWAYS_ON
         val windowStart = prefs.getInt(KEY_WINDOW_START, EcobeeBridgeUiState.DEFAULT_WINDOW_START_MINUTE)
         val windowEnd = prefs.getInt(KEY_WINDOW_END, EcobeeBridgeUiState.DEFAULT_WINDOW_END_MINUTE)
         val autoStartBoot = prefs.getBoolean(KEY_AUTO_START_BOOT, true)
@@ -73,7 +68,6 @@ object EcobeeBridgeRepository {
             bridgeId = bridgeId,
             hasToken = secretsCache.workerToken.isNotBlank(),
             pairingSummary = secretsCache.pairing?.toSummary(),
-            scheduleMode = scheduleMode,
             windowStartMinute = windowStart,
             windowEndMinute = windowEnd,
             autoStartOnBoot = autoStartBoot,
@@ -162,11 +156,6 @@ object EcobeeBridgeRepository {
                 configVersion = it.configVersion + 1L,
             )
         }
-    }
-
-    fun setScheduleMode(mode: BridgeScheduleMode) {
-        prefs.edit { putString(KEY_SCHEDULE_MODE, mode.name) }
-        _state.update { it.copy(scheduleMode = mode) }
     }
 
     fun setActiveWindow(startMinute: Int, endMinute: Int) {

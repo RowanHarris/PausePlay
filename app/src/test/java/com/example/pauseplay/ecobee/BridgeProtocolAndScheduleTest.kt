@@ -108,6 +108,16 @@ class BridgeProtocolAndScheduleTest {
         val now = ZonedDateTime.of(2026, 12, 3, 3, 0, 0, 0, zone)
         val expected = ZonedDateTime.of(2026, 12, 3, 4, 0, 0, 0, zone).toInstant().toEpochMilli()
         assertEquals(expected, EcobeeScheduleLogic.nextTransitionEpochMillis(now, start, end))
+
+        // Equal start and stop acts as always-active (24/7)
+        assertTrue(EcobeeScheduleLogic.isWithinWindow(12 * 60, start, start))
+
+        // 12-hour and 24-hour display formatting
+        assertEquals("4:00 AM", EcobeeScheduleLogic.formatDisplayTime(4 * 60, is24Hour = false))
+        assertEquals("04:00", EcobeeScheduleLogic.formatDisplayTime(4 * 60, is24Hour = true))
+        assertEquals("12:00 AM", EcobeeScheduleLogic.formatDisplayTime(0, is24Hour = false))
+        assertEquals("12:30 PM", EcobeeScheduleLogic.formatDisplayTime(12 * 60 + 30, is24Hour = false))
+        assertEquals("11:45 PM", EcobeeScheduleLogic.formatDisplayTime(23 * 60 + 45, is24Hour = false))
     }
 
     @Test

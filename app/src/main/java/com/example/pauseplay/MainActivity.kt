@@ -141,12 +141,9 @@ class MainActivity : ComponentActivity() {
                             },
                             onDirectFanOn = { triggerDirectFanAction(BridgeProtocol.ACTION_FAN_ON) },
                             onDirectFanOff = { triggerDirectFanAction(BridgeProtocol.ACTION_FAN_OFF) },
-                            onSetScheduleMode = { mode ->
-                                EcobeeBridgeRepository.setScheduleMode(mode)
-                            },
                             onSetActiveWindow = { start, end ->
                                 EcobeeBridgeRepository.setActiveWindow(start, end)
-                                ecobeeFeedbackMessage = "Updated active window"
+                                ecobeeFeedbackMessage = "Updated bridge schedule"
                             },
                             onToggleAutoStartOnBoot = { autoStart ->
                                 EcobeeBridgeRepository.setAutoStartOnBoot(autoStart)
